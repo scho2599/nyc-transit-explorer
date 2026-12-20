@@ -4,6 +4,7 @@ import pytest
 
 from locations import Location, haversine_miles
 from station import Station, Landmark
+from station_database import StationDatabase
 
 
 # Location and distance tests 
@@ -78,3 +79,73 @@ def test_station_distance_to_landmark():
                       40.7527, -73.9772, True)
     landmark = Landmark("Bryant Park", "Manhattan", 40.7536, -73.9832)
     assert station.distance_to(landmark) < 0.5
+    
+
+# StationDatabase test
+
+def make_database(): 
+    return StationDatabase("data/stations.csv", "data/landmarks.csv")
+
+
+def test_database_load_stations_and_landmarks():
+    db = make_database()
+    assert len(db.stations) > 0
+    assert len(db.landmarks) > 0
+    
+    
+def test_loaded_station_has_correct_type_and_lines():
+    db = make_database()
+    station = db.search_by_name("Times Sq")[0]
+    assert isinstance(station, Station)
+    assert station.serves_line("N")
+    
+
+def test_search_by_name_ignores_capitals():
+    db = make_database()
+    results = db.search_by_name("TIMES SQ")
+    assert len(results) == 1
+    assert results[0].name == "Times Sq-42 St"
+
+
+def test_search_by_name_with_no_match():
+    db = make_database()
+    assert db.search_by_name("zzzz") == []
+
+
+def test_search_by_line():
+    db = make_database()
+    results = db.search_by_line("L")
+    assert len(results) > 0
+    for station in results:
+        assert station.serves_line("L")
+
+
+def test_find_landmark_ignores_capitals():
+    db = make_database()
+    landmark = db.find_landmark("empire state building")
+    assert landmark.name == "Empire State Building"
+
+
+def test_find_landmark_not_found():
+    db = make_database()
+    assert db.find_landmark("Not A Real Place") is None
+
+
+def test_nearest_station_to_empire_state_building():
+    db = make_database()
+    results = db.nearest_stations("Empire State Building")
+    station, distance = results[0]
+    assert station.name == "34 St-Herald Sq"
+    assert distance < 0.5
+
+
+def test_nearest_stations_count_and_order():
+    db = make_database()
+    results = db.nearest_stations("Times Square", 3)
+    assert len(results) == 3
+    assert results[0][1] <= results[1][1] <= results[2][1]
+
+
+def test_nearest_stations_unknown_landmark():
+    db = make_database()
+    assert db.nearest_stations("Not A Real Place") is None
