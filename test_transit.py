@@ -4,7 +4,8 @@ import pytest
 
 from locations import Location, haversine_miles
 from station import Station, Landmark
-from station_database import StationDatabase
+from station_database import StationDatabase, clean_line, clean_text
+from errors import StationNotFoundError, LandmarkNotFoundError, InvalidLineError
 
 
 # Location and distance tests 
@@ -107,11 +108,6 @@ def test_search_by_name_ignores_capitals():
     assert results[0].name == "Times Sq-42 St"
 
 
-def test_search_by_name_with_no_match():
-    db = make_database()
-    assert db.search_by_name("zzzz") == []
-
-
 def test_search_by_line():
     db = make_database()
     results = db.search_by_line("L")
@@ -124,11 +120,6 @@ def test_find_landmark_ignores_capitals():
     db = make_database()
     landmark = db.find_landmark("empire state building")
     assert landmark.name == "Empire State Building"
-
-
-def test_find_landmark_not_found():
-    db = make_database()
-    assert db.find_landmark("Not A Real Place") is None
 
 
 def test_nearest_station_to_empire_state_building():
@@ -145,7 +136,60 @@ def test_nearest_stations_count_and_order():
     assert len(results) == 3
     assert results[0][1] <= results[1][1] <= results[2][1]
 
+# Error tests
+
+def test_search_by_name_with_no_match():
+    db = make_database()
+    with pytest.raises(StationNotFoundError):
+        db.search_by_name("lalala")
+
+
+def test_search_by_name_cleans_extra_spaces():
+    db = make_database()
+    results = db.search_by_name("  times    sq  ")
+    assert results[0].name == "Times Sq-42 St"
+
+
+def test_search_by_line_lowercase_works():
+    db = make_database()
+    results = db.search_by_line("a")
+    assert len(results) > 0
+
+
+def test_search_by_line_invalid_format():
+    db = make_database()
+    for bad_line in ["AB", "", "!", "12"]:
+        with pytest.raises(InvalidLineError):
+            db.search_by_line(bad_line)
+
+
+def test_find_landmark_not_found():
+    db = make_database()
+    with pytest.raises(LandmarkNotFoundError):
+        db.find_landmark("Not A Real Place")
+
 
 def test_nearest_stations_unknown_landmark():
     db = make_database()
-    assert db.nearest_stations("Not A Real Place") is None
+    with pytest.raises(LandmarkNotFoundError):
+        db.nearest_stations("Not A Real Place")
+
+
+def test_nearest_stations_bad_count():
+    db = make_database()
+    with pytest.raises(ValueError):
+        db.nearest_stations("Times Square", 0)
+
+
+def test_clean_line():
+    assert clean_line("  a ") == "A"
+    assert clean_line("7") == "7"
+
+
+def test_clean_text():
+    assert clean_text("  a    b  ") == "a b"
+
+
+def test_missing_file_raises_error():
+    with pytest.raises(FileNotFoundError):
+        StationDatabase("data/nope.csv", "data/landmarks.csv")
