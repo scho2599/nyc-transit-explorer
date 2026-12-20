@@ -1,0 +1,37 @@
+name,borough,lines,latitude,longitude,accessible
+Times Sq-42 St,Manhattan,1 2 3 7 N Q R W S,40.7553,-73.9872,yes
+Grand Central-42 St,Manhattan,4 5 6 7 S,40.7527,-73.9772,yes
+34 St-Penn Station,Manhattan,A C E,40.7523,-73.9933,yes
+34 St-Herald Sq,Manhattan,B D F M N Q R W,40.7497,-73.9879,yes
+Union Sq-14 St,Manhattan,4 5 6 L N Q R W,40.7347,-73.9906,yes
+14 St,Manhattan,1 2 3,40.7379,-74.0003,yes
+West 4 St-Washington Sq,Manhattan,A B C D E F M,40.7322,-74.0003,yes
+8 St-NYU,Manhattan,N R W,40.7304,-73.9927,no
+Astor Pl,Manhattan,6,40.7301,-73.9910,no
+23 St,Manhattan,6,40.7396,-73.9864,no
+42 St-Port Authority,Manhattan,A C E,40.7573,-73.9897,yes
+59 St-Columbus Circle,Manhattan,1 A B C D,40.7681,-73.9819,yes
+72 St,Manhattan,1 2 3,40.7785,-73.9819,yes
+96 St,Manhattan,1 2 3,40.7939,-73.9722,yes
+116 St-Columbia University,Manhattan,1,40.8077,-73.9640,no
+125 St,Manhattan,4 5 6,40.8043,-73.9373,yes
+Lexington Av-59 St,Manhattan,4 5 6 N R W,40.7625,-73.9677,no
+Fulton St,Manhattan,2 3 4 5 A C J Z,40.7102,-74.0079,yes
+Brooklyn Bridge-City Hall,Manhattan,4 5 6,40.7132,-74.0041,yes
+World Trade Center,Manhattan,E,40.7126,-74.0099,yes
+South Ferry,Manhattan,1,40.7014,-74.0129,yes
+Yankee Stadium-161 St,Bronx,B D 4,40.8279,-73.9255,yes
+Pelham Bay Park,Bronx,6,40.8527,-73.8281,yes
+Queensboro Plaza,Queens,7 N W,40.7508,-73.9402,yes
+Court Sq,Queens,E F G 7,40.7471,-73.9455,yes
+Jackson Hts-Roosevelt Av,Queens,7 E F M R,40.7466,-73.8914,yes
+Flushing-Main St,Queens,7,40.7596,-73.8300,yes
+Mets-Willets Point,Queens,7,40.7546,-73.8456,yes
+Jamaica Center-Parsons-Archer,Queens,E J Z,40.7022,-73.8010,yes
+Sutphin Blvd-Archer Av-JFK,Queens,E J Z,40.7005,-73.8077,yes
+Atlantic Av-Barclays Ctr,Brooklyn,2 3 4 5 B D N Q R W,40.6840,-73.9776,yes
+Jay St-MetroTech,Brooklyn,A C F R,40.6924,-73.9873,yes
+Borough Hall,Brooklyn,2 3 4 5 R,40.6930,-73.9900,yes
+Bedford Av,Brooklyn,L,40.7172,-73.9565,yes
+Prospect Park,Brooklyn,B Q S,40.6615,-73.9626,yes
+Coney Island-Stillwell Av,Brooklyn,D F N Q,40.5774,-73.9814,yes
