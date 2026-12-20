@@ -5,7 +5,8 @@ import pytest
 from locations import Location, haversine_miles
 from station import Station, Landmark
 from station_database import StationDatabase, clean_line, clean_text
-from errors import StationNotFoundError, LandmarkNotFoundError, InvalidLineError
+from favorites import Favorites
+from errors import (StationNotFoundError, LandmarkNotFoundError, InvalidLineError, FavoritesError)
 
 
 # Location and distance tests 
@@ -193,3 +194,78 @@ def test_clean_text():
 def test_missing_file_raises_error():
     with pytest.raises(FileNotFoundError):
         StationDatabase("data/nope.csv", "data/landmarks.csv")
+        
+        
+# Favorites test
+
+def make_favorites(tmp_path):
+    db = make_database()
+    return Favorites(db, str(tmp_path / "favorites.txt"))
+
+
+def test_favorites_start_empty_when_no_file(tmp_path):
+    favorites = make_favorites(tmp_path)
+    assert favorites.names == []
+
+
+def test_add_favorite_by_partial_name(tmp_path):
+    favorites = make_favorites(tmp_path)
+    station = favorites.add("times sq")
+    assert station.name == "Times Sq-42 St"
+    assert favorites.names == ["Times Sq-42 St"]
+
+
+def test_favorites_are_saved_to_file(tmp_path):
+    favorites = make_favorites(tmp_path)
+    favorites.add("times sq")
+    new_favorites = make_favorites(tmp_path)
+    assert new_favorites.names == ["Times Sq-42 St"]
+
+
+def test_add_duplicate_favorite_raises_error(tmp_path):
+    favorites = make_favorites(tmp_path)
+    favorites.add("times sq")
+    with pytest.raises(FavoritesError):
+        favorites.add("Times Sq")
+
+
+def test_add_unclear_name_raises_error(tmp_path):
+    favorites = make_favorites(tmp_path)
+    with pytest.raises(FavoritesError):
+        favorites.add("42 St")
+
+
+def test_add_unknown_station_raises_error(tmp_path):
+    favorites = make_favorites(tmp_path)
+    with pytest.raises(StationNotFoundError):
+        favorites.add("zzzz")
+
+
+def test_exact_name_wins_over_partial_matches(tmp_path):
+    favorites = make_favorites(tmp_path)
+    favorites.add("14 St")
+    assert favorites.names == ["14 St"]
+
+
+def test_remove_favorite(tmp_path):
+    favorites = make_favorites(tmp_path)
+    favorites.add("bedford")
+    favorites.remove("Bedford")
+    assert favorites.names == []
+    new_favorites = make_favorites(tmp_path)
+    assert new_favorites.names == []
+
+
+def test_remove_station_that_is_not_a_favorite(tmp_path):
+    favorites = make_favorites(tmp_path)
+    with pytest.raises(FavoritesError):
+        favorites.remove("bedford")
+
+
+def test_get_stations_is_sorted(tmp_path):
+    favorites = make_favorites(tmp_path)
+    favorites.add("times sq")
+    favorites.add("bedford")
+    stations = favorites.get_stations()
+    assert stations[0].name == "Bedford Av"
+    assert stations[1].name == "Times Sq-42 St"

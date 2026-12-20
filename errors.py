@@ -10,3 +10,8 @@ class LandmarkNotFoundError(Exception):
 
 class InvalidLineError(Exception):
     """ Raised when a train line is not a single letter or number """
+    
+    
+class FavoritesError(Exception): 
+    """ Raised when a favorite cant be added or removed """
+    
