@@ -7,6 +7,7 @@ from station import Station, Landmark
 from station_database import StationDatabase, clean_line, clean_text
 from favorites import Favorites
 from logging_database import LoggingStationDatabase
+from transit import (parse_args, nearest_command, search_command, favorites_command, landmarks_command, main)
 from errors import (StationNotFoundError, LandmarkNotFoundError, InvalidLineError, FavoritesError)
 
 
@@ -330,3 +331,99 @@ def test_summary_lists_each_search():
     assert "Searches this session: 2" in summary
     assert "1." in summary
     assert "2." in summary
+    
+    
+# Transit.py tests
+ 
+def test_parse_args_nearest():
+    args = parse_args(["nearest", "--landmark", "Times Square", "--count", "3"])
+    assert args.command == "nearest"
+    assert args.landmark == "Times Square"
+    assert args.count == 3
+
+
+def test_parse_args_default_count_is_one():
+    args = parse_args(["nearest", "--landmark", "Times Square"])
+    assert args.count == 1
+
+
+def test_parse_args_bad_count_exits():
+    with pytest.raises(SystemExit):
+        parse_args(["nearest", "--landmark", "Times Square", "--count", "abc"])
+
+
+def test_parse_args_search_needs_name_or_line():
+    with pytest.raises(SystemExit):
+        parse_args(["search"])
+
+
+def test_parse_args_no_command_exits():
+    with pytest.raises(SystemExit):
+        parse_args([])
+
+
+def test_nearest_command_text():
+    db = make_database()
+    text = nearest_command(db, "Empire State Building", 2)
+    assert "Closest stations to Empire State Building" in text
+    assert "34 St-Herald Sq" in text
+    assert len(text.splitlines()) == 3
+
+
+def test_search_command_by_name():
+    db = make_database()
+    text = search_command(db, "times sq", None)
+    assert "1 station(s) found" in text
+    assert "Times Sq-42 St" in text
+
+
+def test_search_command_by_line():
+    db = make_database()
+    text = search_command(db, None, "L")
+    assert "Bedford Av" in text
+
+
+def test_favorites_command_add_list_remove(tmp_path):
+    favorites = make_favorites(tmp_path)
+    message = favorites_command(favorites, "times sq", None, False)
+    assert "Added Times Sq-42 St" in message
+    listing = favorites_command(favorites, None, None, True)
+    assert "Times Sq-42 St" in listing
+    message = favorites_command(favorites, None, "times sq", False)
+    assert "Removed Times Sq-42 St" in message
+
+
+def test_favorites_command_empty_list(tmp_path):
+    favorites = make_favorites(tmp_path)
+    text = favorites_command(favorites, None, None, True)
+    assert "no favorites" in text
+
+
+def test_landmarks_command():
+    db = make_database()
+    assert "Empire State Building" in landmarks_command(db)
+
+
+def test_main_prints_nearest_result(capsys):
+    main(["nearest", "--landmark", "Empire State Building"])
+    output = capsys.readouterr().out
+    assert "34 St-Herald Sq" in output
+
+
+def test_main_shows_friendly_error_for_unknown_landmark(capsys):
+    main(["nearest", "--landmark", "Nowhere"])
+    output = capsys.readouterr().out
+    assert "Error:" in output
+    assert "Traceback" not in output
+
+
+def test_main_shows_error_for_invalid_line(capsys):
+    main(["search", "--line", "AB"])
+    output = capsys.readouterr().out
+    assert "Error:" in output
+
+
+def test_main_shows_error_for_bad_count(capsys):
+    main(["nearest", "--landmark", "Times Square", "--count", "0"])
+    output = capsys.readouterr().out
+    assert "Count must be at least 1" in output
