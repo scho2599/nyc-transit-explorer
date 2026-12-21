@@ -6,6 +6,7 @@ from locations import Location, haversine_miles
 from station import Station, Landmark
 from station_database import StationDatabase, clean_line, clean_text
 from favorites import Favorites
+from logging_database import LoggingStationDatabase
 from errors import (StationNotFoundError, LandmarkNotFoundError, InvalidLineError, FavoritesError)
 
 
@@ -269,3 +270,63 @@ def test_get_stations_is_sorted(tmp_path):
     stations = favorites.get_stations()
     assert stations[0].name == "Bedford Av"
     assert stations[1].name == "Times Sq-42 St"
+    
+    
+# LoggingStationDatabase tests
+
+def make_logging_database():
+    return LoggingStationDatabase("data/stations.csv", "data/landmarks.csv")
+
+
+def test_logging_database_is_a_station_database():
+    db = make_logging_database()
+    assert isinstance(db, StationDatabase)
+
+
+def test_log_starts_empty():
+    db = make_logging_database()
+    assert db.log == []
+
+
+def test_search_by_name_is_logged_and_still_returns_results():
+    db = make_logging_database()
+    results = db.search_by_name("times sq")
+    assert len(results) == 1
+    assert len(db.log) == 1
+    assert "times sq" in db.log[0]
+
+
+def test_search_by_line_is_logged():
+    db = make_logging_database()
+    db.search_by_line("L")
+    assert len(db.log) == 1
+    assert "line: L" in db.log[0]
+
+
+def test_nearest_search_is_logged():
+    db = make_logging_database()
+    db.nearest_stations("Empire State Building", 2)
+    assert len(db.log) == 1
+    assert "Empire State Building" in db.log[0]
+
+
+def test_failed_search_still_raises_and_is_not_logged():
+    db = make_logging_database()
+    with pytest.raises(StationNotFoundError):
+        db.search_by_name("zzzz")
+    assert db.log == []
+
+
+def test_summary_with_no_searches():
+    db = make_logging_database()
+    assert "No searches" in db.get_summary()
+
+
+def test_summary_lists_each_search():
+    db = make_logging_database()
+    db.search_by_name("times sq")
+    db.search_by_line("L")
+    summary = db.get_summary()
+    assert "Searches this session: 2" in summary
+    assert "1." in summary
+    assert "2." in summary
