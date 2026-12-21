@@ -10,6 +10,9 @@ STATIONS_FILE = "data/stations.csv"
 LANDMARKS_FILE = "data/landmarks.csv"
 FAVORITES_FILE = "data/favorites.txt"
 
+HANDLED_ERRORS = (StationNotFoundError, LandmarkNotFoundError, InvalidLineError,
+                  FavoritesError, ValueError)
+
 
 def parse_args(argv=None):
     """ Reads the command line arguments """
@@ -34,6 +37,7 @@ def parse_args(argv=None):
                        help="show your favorite stations")
 
     subparsers.add_parser("landmarks", help="show the available landmarks")
+    subparsers.add_parser("interactive", help="run several searches, then see a session summary")
 
     return parser.parse_args(argv)
 
@@ -90,6 +94,69 @@ def landmarks_command(db):
     return "Available landmarks:\n" + "\n".join(sorted(names))
 
 
+MENU = """
+NYC Transit Explorer
+1. Find the nearest stations to a landmark
+2. Search stations by name
+3. Search stations by line
+4. Add a favorite station
+5. Remove a favorite station
+6. Show my favorites
+7. Show available landmarks
+8. Quit
+"""
+
+
+def ask_count():
+    """ Ask how many stations to show. Pressing Enter means default to 1"""
+    text = input("How many stations? (press Enter for 1): ").strip()
+    if text == "":
+        return 1
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError("Please type a whole number, like 3.")
+
+
+def interactive_mode(db, favorites):
+    """ Lets the user run many searches, then print the session summary """
+    print(MENU)
+    while True:
+        choice = input("Choose an option (1-8): ").strip()
+        if choice == "8":
+            break
+
+        try:
+            if choice == "1":
+                landmark = input("Landmark name: ")
+                count = ask_count()
+                print(nearest_command(db, landmark, count))
+            elif choice == "2":
+                text = input("Part of a station name: ")
+                print(search_command(db, text, None))
+            elif choice == "3":
+                line = input("Subway line (like A or 7): ")
+                print(search_command(db, None, line))
+            elif choice == "4":
+                text = input("Station to add: ")
+                print(favorites_command(favorites, text, None, False))
+            elif choice == "5":
+                text = input("Station to remove: ")
+                print(favorites_command(favorites, None, text, False))
+            elif choice == "6":
+                print(favorites_command(favorites, None, None, True))
+            elif choice == "7":
+                print(landmarks_command(db))
+            else:
+                print("Please choose a number from 1 to 8.")
+        except HANDLED_ERRORS as error:
+            print(f"Error: {error}")
+
+    print()
+    print(db.get_summary())
+    print("Goodbye User!")
+
+
 def main(argv=None):
     """ Run the program """
     args = parse_args(argv)
@@ -108,9 +175,10 @@ def main(argv=None):
                                     args.show_list))
         elif args.command == "landmarks":
             print(landmarks_command(db))
+        elif args.command == "interactive":
+            interactive_mode(db, favorites)
 
-    except (StationNotFoundError, LandmarkNotFoundError,
-            InvalidLineError, FavoritesError, ValueError) as error:
+    except HANDLED_ERRORS as error:
         print(f"Error: {error}")
     except FileNotFoundError as error:
         print(f"Could not find a data file: {error.filename}")

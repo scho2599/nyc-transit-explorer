@@ -7,7 +7,7 @@ from station import Station, Landmark
 from station_database import StationDatabase, clean_line, clean_text
 from favorites import Favorites
 from logging_database import LoggingStationDatabase
-from transit import (parse_args, nearest_command, search_command, favorites_command, landmarks_command, main)
+from transit import (parse_args, nearest_command, search_command, favorites_command, landmarks_command, main, interactive_mode)
 from errors import (StationNotFoundError, LandmarkNotFoundError, InvalidLineError, FavoritesError)
 
 
@@ -427,3 +427,109 @@ def test_main_shows_error_for_bad_count(capsys):
     main(["nearest", "--landmark", "Times Square", "--count", "0"])
     output = capsys.readouterr().out
     assert "Count must be at least 1" in output
+    
+    
+# Interactive mode tests
+
+
+def run_interactive(monkeypatch, tmp_path, typed):
+    """Pretend the user typed the given answers, then run interactive mode."""
+    answers = iter(typed)
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    interactive_mode(make_logging_database(), make_favorites(tmp_path))
+
+
+def test_parse_args_interactive():
+    args = parse_args(["interactive"])
+    assert args.command == "interactive"
+
+
+def test_interactive_quit_with_no_searches(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path, ["8"])
+    output = capsys.readouterr().out
+    assert "No searches were made this session." in output
+    assert "Goodbye" in output
+
+
+def test_interactive_nearest_search(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path,
+                    ["1", "Empire State Building", "", "8"])
+    output = capsys.readouterr().out
+    assert "34 St-Herald Sq" in output
+    assert "Searches this session: 1" in output
+
+
+def test_interactive_summary_counts_several_searches(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path, ["2", "times sq", "3", "L", "8"])
+    output = capsys.readouterr().out
+    assert "Searches this session: 2" in output
+
+
+def test_interactive_error_does_not_end_the_program(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path, ["3", "AB", "2", "times sq", "8"])
+    output = capsys.readouterr().out
+    assert "Error:" in output
+    assert "Times Sq-42 St" in output
+    assert "Searches this session: 1" in output
+
+
+def test_interactive_bad_menu_choice(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path, ["9", "8"])
+    output = capsys.readouterr().out
+    assert "Please choose a number from 1 to 8." in output
+
+
+def test_interactive_bad_count(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path, ["1", "Times Square", "abc", "8"])
+    output = capsys.readouterr().out
+    assert "whole number" in output
+
+
+def test_interactive_favorites(monkeypatch, tmp_path, capsys):
+    run_interactive(monkeypatch, tmp_path,
+                    ["4", "times sq", "6", "5", "times sq", "6", "8"])
+    output = capsys.readouterr().out
+    assert "Added Times Sq-42 St" in output
+    assert "Your favorites:" in output
+    assert "Removed Times Sq-42 St" in output
+    assert "no favorites" in output
+    
+    
+# Extra Tests 
+
+def test_favorites_load_skips_blank_lines(tmp_path):
+    file = tmp_path / "favorites.txt"
+    file.write_text("Times Sq-42 St\n\nBedford Av\n")
+    favorites = Favorites(make_database(), str(file))
+    assert favorites.names == ["Times Sq-42 St", "Bedford Av"]
+    
+    
+def test_search_by_name_with_empty_text():
+    db = make_database()
+    with pytest.raises(StationNotFoundError):
+        db.search_by_name(" ")
+        
+
+def test_location_str():
+    place = Location("Test Place", 50.5, -60.5)
+    assert "Test Place" in str(place)
+    assert "50.5" in str(place)
+    
+    
+def test_landmark_str():
+    landmark = Landmark("Bryant Park", "Manhattan", 40.7536, -73.9832)
+    assert "Bryant Park" in str(landmark)
+    assert "Manhattan" in str(landmark)
+    
+
+def test_main_search_by_name(capsys):
+    main(["search", "--name", "times sq"])
+    output = capsys.readouterr().out
+    assert "Times Sq-42 St" in output
+    
+def test_search_by_line_with_no_stations():
+    db = make_database()
+    with pytest.raises(StationNotFoundError):
+        db.search_by_line("X")
+        
+        
